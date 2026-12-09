@@ -59,14 +59,15 @@ function initTheme() {
 }
 
 function setTheme(theme) {
+  const themeColorMeta = document.getElementById('theme-color-meta');
   if (theme === 'dark') {
     document.body.classList.remove('light-theme');
     document.body.classList.add('dark-theme');
-    document.getElementById('theme-color-meta').setAttribute('content', '#0A0A0A');
+    if (themeColorMeta) themeColorMeta.setAttribute('content', '#0A0A0A');
   } else {
     document.body.classList.remove('dark-theme');
     document.body.classList.add('light-theme');
-    document.getElementById('theme-color-meta').setAttribute('content', '#FAF8F5');
+    if (themeColorMeta) themeColorMeta.setAttribute('content', '#FAF8F5');
   }
   localStorage.setItem('theme', theme);
 }
@@ -74,8 +75,7 @@ function setTheme(theme) {
 themeToggleBtn.addEventListener('click', () => {
   const currentTheme = document.body.classList.contains('dark-theme') ? 'dark' : 'light';
   const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-  
-  // Micro-animation scale effect
+
   themeToggleBtn.style.transform = 'scale(0.85) rotate(45deg)';
   setTimeout(() => {
     setTheme(newTheme);
@@ -89,7 +89,7 @@ themeToggleBtn.addEventListener('click', () => {
 
 function animateValue(element, start, end, duration = 800) {
   if (!element) return;
-  
+
   if (element.animationFrameId) {
     cancelAnimationFrame(element.animationFrameId);
   }
@@ -98,12 +98,11 @@ function animateValue(element, start, end, duration = 800) {
   const step = (timestamp) => {
     if (!startTimestamp) startTimestamp = timestamp;
     const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-    
-    // Ease out cubic
+
     const easeProgress = 1 - Math.pow(1 - progress, 3);
     const currentValue = Math.floor(easeProgress * (end - start) + start);
     element.textContent = currentValue.toLocaleString();
-    
+
     if (progress < 1) {
       element.animationFrameId = requestAnimationFrame(step);
     } else {
@@ -111,7 +110,7 @@ function animateValue(element, start, end, duration = 800) {
       element.animationFrameId = null;
     }
   };
-  
+
   element.animationFrameId = requestAnimationFrame(step);
 }
 
@@ -121,37 +120,41 @@ function animateValue(element, start, end, duration = 800) {
 
 async function fetchDashboardStats() {
   Object.values(cardElements).forEach(card => card.classList.add('loading'));
-  
+
   syncStatusIndicator.className = 'sync-indicator loading';
   syncStatusText.textContent = 'Syncing...';
-  
+
   try {
     const response = await fetch(API_URL);
     if (!response.ok) {
       throw new Error(`HTTP Error ${response.status}`);
     }
-    
+
     const data = await response.json();
     localStorage.setItem('cached_dashboard_stats', JSON.stringify(data));
-    
+
     updateDashboardUI(data);
-    
+
     syncStatusIndicator.className = 'sync-indicator synced';
     syncStatusText.textContent = 'Synced';
-    
   } catch (error) {
     console.error('Failed to fetch dashboard stats:', error);
-    
+
     const cachedData = localStorage.getItem('cached_dashboard_stats');
     if (cachedData) {
       updateDashboardUI(JSON.parse(cachedData));
       showToast('Dashboard loaded from offline cache.', 'warning');
     } else {
-      const defaults = { totalInvitations: 0, saturdayHeadcount: 0, sundayHeadcount: 0, totalVips: 0 };
+      const defaults = {
+        totalInvitations: 0,
+        saturdayHeadcount: 0,
+        sundayHeadcount: 0,
+        totalVips: 0
+      };
       updateDashboardUI(defaults);
       showToast('Could not fetch statistics. Showing defaults.', 'error');
     }
-    
+
     syncStatusIndicator.className = 'sync-indicator offline';
     syncStatusText.textContent = 'Offline Cache';
   } finally {
@@ -164,11 +167,11 @@ function updateDashboardUI(data) {
   const satGuests = data.saturdayHeadcount || 0;
   const sunGuests = data.sundayHeadcount || 0;
   const vipsCount = data.totalVips || 0;
-  
-  const currentSent = parseInt(dashboardStats.sent.textContent.replace(/,/g, '')) || 0;
-  const currentSat = parseInt(dashboardStats.saturday.textContent.replace(/,/g, '')) || 0;
-  const currentSun = parseInt(dashboardStats.sunday.textContent.replace(/,/g, '')) || 0;
-  const currentVip = parseInt(dashboardStats.vips.textContent.replace(/,/g, '')) || 0;
+
+  const currentSent = parseInt(dashboardStats.sent.textContent.replace(/,/g, ''), 10) || 0;
+  const currentSat = parseInt(dashboardStats.saturday.textContent.replace(/,/g, ''), 10) || 0;
+  const currentSun = parseInt(dashboardStats.sunday.textContent.replace(/,/g, ''), 10) || 0;
+  const currentVip = parseInt(dashboardStats.vips.textContent.replace(/,/g, ''), 10) || 0;
 
   animateValue(dashboardStats.sent, currentSent, totalSent);
   animateValue(dashboardStats.saturday, currentSat, satGuests);
@@ -176,8 +179,9 @@ function updateDashboardUI(data) {
   animateValue(dashboardStats.vips, currentVip, vipsCount);
 
   const percentage = Math.min(Math.round((totalSent / TARGET_CAPACITY) * 100), 100);
-  dashboardStats.progressFill.style.width = `${percentage}\%`; dashboardStats.percentBadge.textContent = `${percentage}%`;
-  
+  dashboardStats.progressFill.style.width = `${percentage}%`;
+  dashboardStats.percentBadge.textContent = `${percentage}%`;
+
   dashboardStats.sentDetail.textContent = totalSent.toLocaleString();
   const pendingCount = Math.max(TARGET_CAPACITY - totalSent, 0);
   dashboardStats.pendingDetail.textContent = pendingCount.toLocaleString();
@@ -188,16 +192,16 @@ function updateDashboardUI(data) {
 // ==========================================================================
 
 function updateHeadcount(modifier) {
-  let val = parseInt(headcountInput.value) || 1;
+  let val = parseInt(headcountInput.value, 10) || 1;
   val = Math.max(1, Math.min(val + modifier, 50));
   headcountInput.value = val;
-  
+
   const targetBtn = modifier > 0 ? btnPlus : btnMinus;
   targetBtn.style.transform = 'scale(0.85)';
   setTimeout(() => {
     targetBtn.style.transform = '';
   }, 100);
-  
+
   validateField(headcountInput, document.getElementById('headcount-error'));
 }
 
@@ -205,7 +209,7 @@ btnMinus.addEventListener('click', () => updateHeadcount(-1));
 btnPlus.addEventListener('click', () => updateHeadcount(1));
 
 headcountInput.addEventListener('blur', () => {
-  let val = parseInt(headcountInput.value) || 1;
+  let val = parseInt(headcountInput.value, 10) || 1;
   val = Math.max(1, Math.min(val, 50));
   headcountInput.value = val;
   validateField(headcountInput, document.getElementById('headcount-error'));
@@ -217,7 +221,7 @@ headcountInput.addEventListener('blur', () => {
 
 function validateField(inputElement, errorElement) {
   let isValid = true;
-  
+
   if (inputElement.hasAttribute('required')) {
     if (!inputElement.value || inputElement.value.trim() === '') {
       isValid = false;
@@ -225,13 +229,13 @@ function validateField(inputElement, errorElement) {
   }
 
   if (inputElement === headcountInput) {
-    const val = parseInt(inputElement.value);
+    const val = parseInt(inputElement.value, 10);
     if (isNaN(val) || val < 1) {
       isValid = false;
     }
   }
 
- const formGroup = inputElement.closest('.form-group');
+  const formGroup = inputElement.closest('.form-group');
   if (formGroup) {
     if (!isValid) {
       formGroup.classList.add('has-error');
@@ -270,7 +274,7 @@ categoryInput.addEventListener('change', () => {
 });
 
 // ==========================================================================
-// Form Submission & POST logic
+// Form Submission & POST Logic
 // ==========================================================================
 
 guestForm.addEventListener('submit', async (e) => {
@@ -288,14 +292,12 @@ guestForm.addEventListener('submit', async (e) => {
     return;
   }
 
-  // Calculate how many names are in the comma-separated list
   const enteredNames = nameInput.value
     .split(',')
     .map(n => n.trim())
     .filter(n => n.length > 0);
   const guestCount = enteredNames.length;
 
-  // Set submitting state
   submitBtn.disabled = true;
   submitBtn.classList.add('loading');
   submitBtn.querySelector('.btn-text').textContent = 'Saving...';
@@ -305,14 +307,14 @@ guestForm.addEventListener('submit', async (e) => {
     category: categoryInput.value,
     adults: parseInt(headcountInput.value, 10),
     event: eventInput.value || 'SUNDAY',
-    probability: probabilityInput.value || "",
+    probability: probabilityInput.value || '',
     dietary: dietaryInput.value,
     vip: vipInput.checked ? 'Yes' : 'No',
     invitation: invitationInput.checked ? 'Yes' : 'No',
-    contact: contactInput.value.trim() || "",
-    remarks: remarksInput.value.trim() || "",
-    district: districtInput.value || "",
-    sNo: ""
+    contact: contactInput.value.trim() || '',
+    remarks: remarksInput.value.trim() || '',
+    district: districtInput.value || '',
+    sNo: ''
   };
 
   try {
@@ -321,25 +323,21 @@ guestForm.addEventListener('submit', async (e) => {
       mode: 'no-cors',
       body: JSON.stringify(payload),
       headers: {
-        "Content-Type": "text/plain;charset=utf-8",
+        'Content-Type': 'text/plain;charset=utf-8'
       }
     });
 
-    // Clear form & restore defaults (SUNDAY, 1 headcount, etc.)
     resetRegistryForm();
 
-    // Show dynamic success toast
     if (guestCount > 1) {
       showToast(`${guestCount} guests registered successfully!`, 'success');
     } else {
       showToast('Guest registered successfully!', 'success');
     }
 
-    // Refresh stats after a small delay
     setTimeout(() => {
       fetchDashboardStats();
     }, 1500);
-
   } catch (error) {
     console.error('Submission failed:', error);
     showToast('Failed to save guest. Check internet connection and try again.', 'error');
@@ -354,19 +352,15 @@ function resetRegistryForm() {
   nameInput.value = '';
   categoryInput.value = '';
   headcountInput.value = '1';
-  eventInput.value = 'SUNDAY'; // Defaults to SUNDAY on every reset
+  eventInput.value = 'SUNDAY';
   probabilityInput.value = '';
   contactInput.value = '';
   remarksInput.value = '';
-  
-  // Reset toggles to default
+
   invitationInput.checked = true;
   vipInput.checked = false;
-  
-  // Reset select boxes to default
   dietaryInput.value = 'Non-Veg';
-  
-  // Remove error classes
+
   document.querySelectorAll('.form-group').forEach(group => {
     group.classList.remove('has-error');
   });
@@ -381,10 +375,11 @@ function resetRegistryForm() {
 
 function showToast(message, type = 'success', duration = 4000) {
   const container = document.getElementById('toast-container');
-  
+  if (!container) return;
+
   const toast = document.createElement('div');
   toast.className = `toast toast-${type}`;
-  
+
   let iconMarkup = '';
   if (type === 'success') {
     iconMarkup = `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`;
@@ -393,9 +388,42 @@ function showToast(message, type = 'success', duration = 4000) {
   } else if (type === 'warning') {
     iconMarkup = `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`;
   }
-  
+
   toast.innerHTML = `
     ${iconMarkup}
     <div class="toast-message">${message}</div>
     <button class="toast-dismiss" aria-label="Dismiss message">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
+  `;
+
+  const removeToast = () => {
+    toast.classList.add('toast-hiding');
+    setTimeout(() => toast.remove(), 300);
+  };
+
+  toast.querySelector('.toast-dismiss').addEventListener('click', removeToast);
+  container.appendChild(toast);
+
+  if (duration > 0) {
+    setTimeout(removeToast, duration);
+  }
+}
+
+// ==========================================================================
+// Initialize App
+// ==========================================================================
+
+function initApp() {
+  initTheme();
+  fetchDashboardStats();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initApp);
+} else {
+  initApp();
+}
