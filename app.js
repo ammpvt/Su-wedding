@@ -264,13 +264,23 @@ function validateField(inputElement, errorElement) {
   });
 });
 
-categoryInput.addEventListener('change', () => {
+function toggleDistrictVisibility() {
   if (categoryInput.value === 'MY Professional Network') {
     districtGroup.style.display = 'block';
   } else {
     districtGroup.style.display = 'none';
     districtInput.value = '';
+    localStorage.removeItem('last_district');
   }
+}
+
+categoryInput.addEventListener('change', () => {
+  localStorage.setItem('last_category', categoryInput.value);
+  toggleDistrictVisibility();
+});
+
+districtInput.addEventListener('change', () => {
+  localStorage.setItem('last_district', districtInput.value);
 });
 
 // ==========================================================================
@@ -350,7 +360,6 @@ guestForm.addEventListener('submit', async (e) => {
 
 function resetRegistryForm() {
   nameInput.value = '';
-  categoryInput.value = '';
   headcountInput.value = '1';
   eventInput.value = 'SUNDAY';
   probabilityInput.value = '';
@@ -365,8 +374,8 @@ function resetRegistryForm() {
     group.classList.remove('has-error');
   });
 
-  districtInput.value = '';
-  districtGroup.style.display = 'none';
+  // Keeps selected Category (and District) and jumps cursor back to Name
+  nameInput.focus();
 }
 
 // ==========================================================================
@@ -419,6 +428,18 @@ function showToast(message, type = 'success', duration = 4000) {
 
 function initApp() {
   initTheme();
+
+  const savedCategory = localStorage.getItem('last_category');
+  if (savedCategory) {
+    categoryInput.value = savedCategory;
+    toggleDistrictVisibility();
+  }
+
+  const savedDistrict = localStorage.getItem('last_district');
+  if (savedDistrict && categoryInput.value === 'MY Professional Network') {
+    districtInput.value = savedDistrict;
+  }
+
   fetchDashboardStats();
 }
 
