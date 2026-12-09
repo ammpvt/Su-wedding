@@ -231,7 +231,7 @@ function validateField(inputElement, errorElement) {
     }
   }
 
-  const formGroup = inputElement.closest('.form-group');
+ const formGroup = inputElement.closest('.form-group');
   if (formGroup) {
     if (!isValid) {
       formGroup.classList.add('has-error');
@@ -244,16 +244,102 @@ function validateField(inputElement, errorElement) {
 }
 
 [nameInput, categoryInput, headcountInput, eventInput].forEach(input => {
-  const errorId = `${input.name \vert{}\vert{} input.id.split('-')[1]}-error`; const errorElement = document.getElementById(errorId);  input.addEventListener('input', () => { if (input.closest('.form-group').classList.contains('has-error')) { validateField(input, errorElement); } });  input.addEventListener('change', () => { if (input.closest('.form-group').classList.contains('has-error')) { validateField(input, errorElement); } }); });  categoryInput.addEventListener('change', () => { if (categoryInput.value === 'MY Professional Network') { districtGroup.style.display = 'block'; } else { districtGroup.style.display = 'none'; districtInput.value = ''; } });  // ========================================================================== // Form Submission & POST logic // ==========================================================================  guestForm.addEventListener('submit', async (e) => { e.preventDefault();  const isNameValid = validateField(nameInput, document.getElementById('name-error')); const isCategoryValid = validateField(categoryInput, document.getElementById('category-error')); const isHeadcountValid = validateField(headcountInput, document.getElementById('headcount-error')); const isEventValid = validateField(eventInput, document.getElementById('event-error'));  if (!isNameValid \vert{}\vert{} !isCategoryValid \vert{}\vert{} !isHeadcountValid \vert{}\vert{} !isEventValid) { const firstInvalid = document.querySelector('.has-error .form-control'); if (firstInvalid) firstInvalid.focus(); showToast('Please correct the highlighted form errors.', 'error'); return; }  // Calculate how many names are in the comma-separated list const enteredNames = nameInput.value .split(',') .map(n => n.trim()) .filter(n => n.length > 0); const guestCount = enteredNames.length;  // Set submitting state submitBtn.disabled = true; submitBtn.classList.add('loading'); submitBtn.querySelector('.btn-text').textContent = 'Saving...';  const payload = { name: nameInput.value.trim(), category: categoryInput.value, adults: parseInt(headcountInput.value), event: eventInput.value \vert{}\vert{} 'SUNDAY', probability: probabilityInput.value \vert{}\vert{} "", dietary: dietaryInput.value, vip: vipInput.checked ? 'Yes' : 'No', invitation: invitationInput.checked ? 'Yes' : 'No', contact: contactInput.value.trim() \vert{}\vert{} "", remarks: remarksInput.value.trim() \vert{}\vert{} "", district: districtInput.value \vert{}\vert{} "", sNo: "" };  try { await fetch(API_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload), headers: { "Content-Type": "text/plain;charset=utf-8", } });  // Clear form & restore defaults (SUNDAY, 1 headcount, etc.) resetRegistryForm();  // Show dynamic success toast if (guestCount > 1) { showToast(`${guestCount} guests registered successfully!`, 'success');
+  const errorId = `${input.id.split('-')[1]}-error`;
+  const errorElement = document.getElementById(errorId);
+
+  input.addEventListener('input', () => {
+    if (input.closest('.form-group').classList.contains('has-error')) {
+      validateField(input, errorElement);
+    }
+  });
+
+  input.addEventListener('change', () => {
+    if (input.closest('.form-group').classList.contains('has-error')) {
+      validateField(input, errorElement);
+    }
+  });
+});
+
+categoryInput.addEventListener('change', () => {
+  if (categoryInput.value === 'MY Professional Network') {
+    districtGroup.style.display = 'block';
+  } else {
+    districtGroup.style.display = 'none';
+    districtInput.value = '';
+  }
+});
+
+// ==========================================================================
+// Form Submission & POST logic
+// ==========================================================================
+
+guestForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const isNameValid = validateField(nameInput, document.getElementById('name-error'));
+  const isCategoryValid = validateField(categoryInput, document.getElementById('category-error'));
+  const isHeadcountValid = validateField(headcountInput, document.getElementById('headcount-error'));
+  const isEventValid = validateField(eventInput, document.getElementById('event-error'));
+
+  if (!isNameValid || !isCategoryValid || !isHeadcountValid || !isEventValid) {
+    const firstInvalid = document.querySelector('.has-error .form-control');
+    if (firstInvalid) firstInvalid.focus();
+    showToast('Please correct the highlighted form errors.', 'error');
+    return;
+  }
+
+  // Calculate how many names are in the comma-separated list
+  const enteredNames = nameInput.value
+    .split(',')
+    .map(n => n.trim())
+    .filter(n => n.length > 0);
+  const guestCount = enteredNames.length;
+
+  // Set submitting state
+  submitBtn.disabled = true;
+  submitBtn.classList.add('loading');
+  submitBtn.querySelector('.btn-text').textContent = 'Saving...';
+
+  const payload = {
+    name: nameInput.value.trim(),
+    category: categoryInput.value,
+    adults: parseInt(headcountInput.value, 10),
+    event: eventInput.value || 'SUNDAY',
+    probability: probabilityInput.value || "",
+    dietary: dietaryInput.value,
+    vip: vipInput.checked ? 'Yes' : 'No',
+    invitation: invitationInput.checked ? 'Yes' : 'No',
+    contact: contactInput.value.trim() || "",
+    remarks: remarksInput.value.trim() || "",
+    district: districtInput.value || "",
+    sNo: ""
+  };
+
+  try {
+    await fetch(API_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      body: JSON.stringify(payload),
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8",
+      }
+    });
+
+    // Clear form & restore defaults (SUNDAY, 1 headcount, etc.)
+    resetRegistryForm();
+
+    // Show dynamic success toast
+    if (guestCount > 1) {
+      showToast(`${guestCount} guests registered successfully!`, 'success');
     } else {
       showToast('Guest registered successfully!', 'success');
     }
-    
+
     // Refresh stats after a small delay
     setTimeout(() => {
       fetchDashboardStats();
     }, 1500);
-    
+
   } catch (error) {
     console.error('Submission failed:', error);
     showToast('Failed to save guest. Check internet connection and try again.', 'error');
